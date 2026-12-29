@@ -1,11 +1,11 @@
 :root {
-  --bg: #0b0d12;
-  --bg-elevated: #10131c;
-  --card: #13161f;
-  --card-high: #1b1f2b;
+  --bg: #0d0f14;
+  --bg-elevated: #11151d;
+  --card: #141821;
+  --card-high: #1b202c;
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --text: #f4f5f7;
+  --text: #f3f4f6;
   --muted: #9ca3af;
   --crimson: #e23744;
   --crimson-hover: #c92b37;
@@ -16,10 +16,14 @@
   --amber-tint: rgba(245, 158, 11, 0.14);
   --sky: #38bdf8;
   --sky-tint: rgba(56, 189, 248, 0.14);
+  --violet: #a78bfa;
+  --violet-tint: rgba(139, 92, 246, 0.16);
+  --sage: #86efac;
+  --sage-tint: rgba(134, 239, 172, 0.1);
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 20px 50px rgba(10, 12, 18, 0.6);
 }
 
 *,
@@ -75,10 +79,10 @@ a:focus-visible {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(11, 13, 18, 0.92);
+  background: rgba(13, 15, 20, 0.92);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
-  padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+  padding: max(14px, env(safe-area-inset-top)) 16px 12px;
 }
 
 .header-inner {
@@ -428,13 +432,14 @@ a:focus-visible {
   transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
 }
 
-.order-card:hover {
-  border-color: var(--border-strong);
-}
-
 .order-card.selected {
   border-color: rgba(226, 55, 68, 0.65);
-  background: #171923;
+  background: #1b202c;
+}
+
+.order-card:hover {
+  border-color: var(--border-strong);
+  background: var(--card-high);
 }
 
 .order-card-accent {
@@ -449,13 +454,17 @@ a:focus-visible {
 .accent-pending {
   background: var(--amber);
 }
-.accent-accepted,
-.accent-arrived,
+.accent-accepted {
+  background: var(--sky);
+}
+.accent-arrived {
+  background: var(--violet);
+}
 .accent-picked_up {
   background: var(--emerald);
 }
 .accent-delivered {
-  background: var(--sky);
+  background: rgba(134, 239, 172, 0.55);
 }
 .accent-cancelled {
   background: var(--crimson);
@@ -512,9 +521,49 @@ a:focus-visible {
   border: 1px solid rgba(56, 189, 248, 0.35);
 }
 
+.pill-violet {
+  background: var(--violet-tint);
+  color: #ddd6fe;
+  border: 1px solid rgba(167, 139, 250, 0.38);
+}
+
+.pill-delivered {
+  background: var(--sage-tint);
+  color: #bbf7d0;
+  border: 1px solid rgba(134, 239, 172, 0.25);
+}
+
 .pill-muted {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--muted);
+}
+
+/* Outlined neutral / gold payment badges — visually distinct from order-stage pills */
+.pay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-badge-cod {
+  border-color: rgba(245, 197, 66, 0.45);
+  color: #f5c542;
+}
+
+.pay-badge-paid {
+  border-color: rgba(134, 239, 172, 0.3);
+  color: #a7f3d0;
 }
 
 .order-mid {
@@ -577,6 +626,22 @@ a:focus-visible {
   transition: background 0.2s ease;
 }
 
+.seg-step.done-pending {
+  background: var(--amber);
+}
+.seg-step.done-accepted {
+  background: var(--sky);
+}
+.seg-step.done-arrived {
+  background: var(--violet);
+}
+.seg-step.done-picked_up {
+  background: var(--emerald);
+}
+.seg-step.done-delivered {
+  background: rgba(134, 239, 172, 0.65);
+}
+
 .seg-step.done {
   background: var(--emerald);
 }
@@ -614,16 +679,29 @@ a:focus-visible {
 }
 
 .inspector-route {
+  position: relative;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 13px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
+}
+
+.route-connector {
+  position: absolute;
+  left: 17.5px;
+  top: 28px;
+  bottom: 34px;
+  width: 0;
+  border-left: 1.5px dashed rgba(255, 255, 255, 0.24);
+  pointer-events: none;
 }
 
 .route-point {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -636,6 +714,129 @@ a:focus-visible {
   margin-top: 5px;
   border-radius: 999px;
   flex-shrink: 0;
+  box-shadow: 0 0 0 3px var(--bg-elevated);
+}
+
+/* Compact 1-line Quick Change helper for active COD orders */
+.cod-change-row {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(245, 197, 66, 0.28);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.cod-change-label {
+  font-weight: 700;
+  color: #f5c542;
+  white-space: nowrap;
+}
+
+.cod-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.cod-chip {
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--card-high);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.cod-chip:hover {
+  border-color: rgba(245, 197, 66, 0.55);
+}
+
+.cod-chip.active {
+  background: rgba(245, 197, 66, 0.16);
+  border-color: rgba(245, 197, 66, 0.65);
+  color: #fde68a;
+}
+
+.cod-return {
+  font-size: 11px;
+  font-weight: 800;
+  color: #6ee7b7;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Desktop Sidebar Shift Snapshot Card */
+.shift-snapshot {
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  padding: 12px 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.snapshot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.snapshot-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.snapshot-status.online {
+  color: #6ee7b7;
+}
+
+.snapshot-status.offline {
+  color: #fda4af;
+}
+
+.snapshot-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.snapshot-row strong {
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.snapshot-row strong.gold {
+  color: #f5c542;
+}
+
+.snapshot-sub {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: -4px;
 }
 
 .route-dot.pickup {
@@ -860,7 +1061,7 @@ a:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(10, 12, 18, 0.78);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-end;
@@ -1086,7 +1287,7 @@ a:focus-visible {
   inset-inline: 0;
   bottom: 0;
   z-index: 40;
-  background: rgba(11, 13, 18, 0.94);
+  background: rgba(13, 15, 20, 0.94);
   backdrop-filter: blur(16px);
   border-top: 1px solid var(--border);
   padding: 6px 10px max(8px, env(safe-area-inset-bottom));
@@ -1136,7 +1337,7 @@ a:focus-visible {
 /* Responsive Breakpoints */
 @media (min-width: 768px) {
   .top-header {
-    padding: 12px 24px;
+    padding: 14px 24px 12px;
   }
 
   .workspace {
@@ -1197,7 +1398,8 @@ a:focus-visible {
     font-size: 11px;
     padding: 1px 7px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.25);
+    background: rgba(13, 15, 20, 0.45);
+    font-variant-numeric: tabular-nums;
   }
 
   .cockpit-strip {

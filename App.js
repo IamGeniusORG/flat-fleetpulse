@@ -104,7 +104,7 @@ const createSeedData = () => ({
     {
       id: 'ORD-8489',
       restaurantName: 'Arsalan Royal Kitchen',
-      pickupAddress: 'Hatibagan Crossing, Newtown Road',
+      pickupAddress: 'City Centre 2, Rajarhat, New Town',
       customerName: 'Rohan Dasgupta',
       dropoffAddress: 'Uniworld City, Harmony Tower 2',
       contactPhone: '+91 98304 77621',
@@ -290,10 +290,33 @@ const formatTime = (iso) => {
 };
 
 const stageBadgeClass = (stage) => {
-  if (stage === 'pending') return 'pill pill-amber';
-  if (stage === 'cancelled') return 'pill pill-crimson';
-  if (stage === 'delivered') return 'pill pill-sky';
-  return 'pill pill-emerald';
+  switch (stage) {
+    case 'pending':
+      return 'pill pill-amber';
+    case 'accepted':
+      return 'pill pill-sky';
+    case 'arrived':
+      return 'pill pill-violet';
+    case 'picked_up':
+      return 'pill pill-emerald';
+    case 'delivered':
+      return 'pill pill-delivered';
+    case 'cancelled':
+    default:
+      return 'pill pill-crimson';
+  }
+};
+
+const maskPhone = (phone = '') => {
+  const digits = String(phone).replace(/\D/g, '');
+  const tail = digits.slice(-4) || '0000';
+  return `+91 ••••• ${tail}`;
+};
+
+const getNextRoundHundred = (amount) => {
+  const val = Math.max(0, Number(amount) || 0);
+  if (val === 0) return 0;
+  return val % 100 === 0 ? val : Math.ceil(val / 100) * 100;
 };
 
 /* Minimal Inline SVG Icons (Zero external packages) */
@@ -353,12 +376,15 @@ const OrderInspector = ({
   nowMs,
   onAdvance,
   onCancel,
+  onNotify,
   onClose,
 }) => {
   const [cancelArmed, setCancelArmed] = useState(false);
+  const [tendered, setTendered] = useState(null);
 
   useEffect(() => {
     setCancelArmed(false);
+    setTendered(null);
   }, [order?.id]);
 
   useEffect(() => {
@@ -390,9 +416,16 @@ const OrderInspector = ({
       : 0;
   const waitLabel = `${Math.floor(waitSecs / 60)}:${String(waitSecs % 60).padStart(2, '0')}`;
 
-  const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
-    order.pickupAddress
-  )}&destination=${encodeURIComponent(order.dropoffAddress)}`;
+  const nextHundred = getNextRoundHundred(order.customerPaid);
+  const tenderOptions = Array.from(
+    new Set([nextHundred, 500, 1000, 2000].filter((n) => n >= order.customerPaid))
+  ).sort((a, b) => a - b);
+  const activeTender = tendered ?? tenderOptions[0] ?? order.customerPaid;
+  const returnChange = Math.max(0, activeTender - order.customerPaid);
+
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${order.pickupAddress} to ${order.dropoffAddress}`
+  )}`;
 
   const handleCancelClick = () => {
     if (!cancelArmed) {
@@ -411,8 +444,20 @@ const OrderInspector = ({
             <span className={stageBadgeClass(order.stage)}>
               {STAGE_LABELS[order.stage]}
             </span>
-            <span className={codDue ? 'pill pill-amber' : 'pill pill-emerald'}>
-              {isCancelled ? 'No Charge' : codDue ? `COD Due ${formatINR(order.customerPaid)}` : 'Paid'}
+            <span
+              className={
+                isCancelled
+                  ? 'pay-badge'
+                  : codDue
+                    ? 'pay-badge pay-badge-cod'
+                    : 'pay-badge pay-badge-paid'
+              }
+            >
+              {isCancelled
+                ? 'No Charge'
+                : codDue
+                  ? `COD Due ${formatINR(order.customerPaid)}`
+                  : `${order.paymentMethod.toUpperCase()} Paid`}
             </span>
           </div>
           <h2 className="inspector-title">{order.restaurantName}</h2>
@@ -465,8 +510,9 @@ const OrderInspector = ({
         </div>
       ) : null}
 
-      {/* Pickup & Dropoff Route */}
+      {/* Pickup & Dropoff Route with vertical dashed connector */}
       <div className="inspector-route">
+        <span className="route-connector" aria-hidden="true" />
         <div className="route-point">
           <span className="route-dot pickup" />
           <div>
@@ -488,9 +534,37 @@ const OrderInspector = ({
         </div>
       </div>
 
+      {/* Compact 1-line Quick Change helper for active COD orders */}
+      {codDue ? (
+        <div className="cod-change-row" aria-label="Quick cash change calculator">
+          <span className="cod-change-label">Quick Change:</span>
+          <div className="cod-chips">
+            {tenderOptions.map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                className={`cod-chip ${activeTender === amt ? 'active' : ''}`}
+                onClick={() => setTendered(amt)}
+              >
+                ₹{amt}
+              </button>
+            ))}
+          </div>
+          <span className="cod-return">
+            {returnChange === 0 ? 'Exact' : `Return ${formatINR(returnChange)}`}
+          </span>
+        </div>
+      ) : null}
+
       {/* Quick Actions: Call & Google Maps */}
       <div className="action-links">
-        <a className="btn-link" href={`tel:${order.contactPhone.replace(/[^\d+]/g, '')}`}>
+        <a
+          className="btn-link"
+          href={`tel:${order.contactPhone.replace(/[^\d+]/g, '')}`}
+          onClick={() =>
+            onNotify?.(`Dialing ${order.customerName} (${maskPhone(order.contactPhone)})`)
+          }
+        >
           <IconPhone />
           <span>Call Customer</span>
         </a>
@@ -499,6 +573,7 @@ const OrderInspector = ({
           href={mapsUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => onNotify?.(`Opening route for #${order.id} in Google Maps`)}
         >
           <IconPin />
           <span>Open in Maps</span>
@@ -638,9 +713,15 @@ export function App() {
     const incentiveBonus = currentTier ? currentTier.bonus : 0;
     const totalPayout = baseFare + tips + incentiveBonus;
 
-    const cashCollected = delivered
-      .filter((o) => o.paymentMethod === 'cod')
-      .reduce((s, o) => s + o.baseFare + o.tip, 0);
+    const deliveredCodOrders = delivered.filter((o) => o.paymentMethod === 'cod');
+    const codCashInHand = deliveredCodOrders.reduce(
+      (s, o) => s + (o.customerPaid ?? 0),
+      0
+    );
+    const cashCollected = deliveredCodOrders.reduce(
+      (s, o) => s + o.baseFare + o.tip,
+      0
+    );
     const digitalCollected = Math.max(0, baseFare + tips - cashCollected);
 
     const onTimeCount = delivered.filter(
@@ -687,6 +768,8 @@ export function App() {
       currentTier,
       nextTier,
       totalPayout,
+      codCashInHand,
+      codDeliveredCount: deliveredCodOrders.length,
       cashCollected,
       digitalCollected,
       onTimeRate,
@@ -874,6 +957,39 @@ export function App() {
               ) : null}
             </button>
           ))}
+
+          {/* Compact Read-Only Shift Snapshot (desktop sidebar only) */}
+          <div className="shift-snapshot" aria-label="Shift snapshot">
+            <div className="snapshot-head">
+              <span>Shift Snapshot</span>
+              <span
+                className={`snapshot-status ${state.isOnline ? 'online' : 'offline'}`}
+              >
+                <span className="status-dot" aria-hidden="true" />
+                {state.isOnline ? 'Online' : 'Offline'}
+              </span>
+            </div>
+            <div className="snapshot-row">
+              <span>COD Cash-in-Hand</span>
+              <strong className="gold">{formatINR(summary.codCashInHand)}</strong>
+            </div>
+            <span className="snapshot-sub tabular">
+              {summary.codDeliveredCount} delivered COD trip
+              {summary.codDeliveredCount === 1 ? '' : 's'}
+            </span>
+            <div className="snapshot-row" style={{ marginTop: 2 }}>
+              <span>Daily Target</span>
+              <strong>
+                {summary.targetPct}% ({summary.delivered.length}/{DAILY_TARGET_ORDERS})
+              </strong>
+            </div>
+            <div className="progress-track" style={{ height: 6 }}>
+              <div
+                className="progress-fill emerald"
+                style={{ width: `${summary.targetPct}%` }}
+              />
+            </div>
+          </div>
         </aside>
 
         <main className="main-area">
@@ -996,7 +1112,13 @@ export function App() {
                                   <span className={stageBadgeClass(order.stage)}>
                                     {STAGE_LABELS[order.stage]}
                                   </span>
-                                  <span className="pill pill-muted">
+                                  <span
+                                    className={
+                                      order.paymentMethod === 'cod'
+                                        ? 'pay-badge pay-badge-cod'
+                                        : 'pay-badge'
+                                    }
+                                  >
                                     {order.paymentMethod.toUpperCase()}
                                   </span>
                                 </div>
@@ -1013,14 +1135,16 @@ export function App() {
                                   <strong className="tabular">
                                     {formatINR(order.baseFare + order.tip)}
                                   </strong>
-                                  <span>#{order.id}</span>
+                                  <span className="tabular">#{order.id}</span>
                                 </div>
                               </div>
                               <div className="seg-progress" aria-hidden="true">
                                 {STAGE_SEQUENCE.map((s, i) => (
                                   <span
                                     key={s}
-                                    className={`seg-step ${i <= idx ? 'done' : ''}`}
+                                    className={`seg-step ${
+                                      i <= idx ? `done-${order.stage}` : ''
+                                    }`}
                                   />
                                 ))}
                               </div>
@@ -1045,7 +1169,13 @@ export function App() {
                             <div className="order-top">
                               <div className="badge-row">
                                 <span className="pill pill-amber">Pending</span>
-                                <span className="pill pill-muted">
+                                <span
+                                  className={
+                                    order.paymentMethod === 'cod'
+                                      ? 'pay-badge pay-badge-cod'
+                                      : 'pay-badge'
+                                  }
+                                >
                                   {order.paymentMethod.toUpperCase()}
                                 </span>
                               </div>
@@ -1121,6 +1251,7 @@ export function App() {
                     nowMs={nowMs}
                     onAdvance={handleAdvanceOrder}
                     onCancel={handleCancelOrder}
+                    onNotify={notify}
                   />
                 </div>
               </div>
@@ -1366,6 +1497,7 @@ export function App() {
               nowMs={nowMs}
               onAdvance={handleAdvanceOrder}
               onCancel={handleCancelOrder}
+              onNotify={notify}
               onClose={() => setDrawerOpen(false)}
             />
           </div>
